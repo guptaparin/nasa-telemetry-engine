@@ -434,12 +434,20 @@ label {
 }
 
 .lane {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) 240px;
-  align-items: center;
-  gap: 12px;
   border-top: 1px solid var(--rule);
   padding: 8px 0;
+}
+
+.lane-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* the same insets as the strip chart, so the lanes line up under it */
+.lane-plot {
+  padding: 4px 8px 0 48px;
 }
 
 .lane svg {
@@ -538,11 +546,6 @@ tr.served th::after {
   .split > * + * {
     border-left: 0;
     border-top: 1px solid var(--rule);
-  }
-
-  .lane {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 }
 
