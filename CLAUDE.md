@@ -12,7 +12,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 | Milestone | State |
 |---|---|
 | 1. Data foundation | done, 2026-12-28 |
-| 2. Streaming core, L1, L2 | not started |
+| 2. Streaming core, L1, L2 | done, 2026-12-28 |
 | 3. Forecaster and ONNX | not started |
 | 4. Threshold, tuning, test evaluation | not started |
 | 5. Fault suite and API | not started |
@@ -53,12 +53,13 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed in Milestone 1: the download, `pytest` and `ruff` lines. The other two are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1) and the stream check (M2, run it alone). The other two are planned; confirm each when its milestone creates it. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
 .venv\Scripts\python -m pytest -n 4
 .venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m telemetry_engine.eval.smoke
 npm --prefix web test
 .\start.ps1
 ```
@@ -72,3 +73,7 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M1): Hugging Face publishes SHA-256 only for LFS files, so the label CSV is checked against the hash pinned in design §2.1.
 - 2026-12-28 (M1): `audit.py` takes test frame counts from the label file's `num_values` (a test proves they match), so it opens no test stream.
 - 2026-12-28 (M1): Under `Access.TRAIN`, `events` and `classes` are `None` too. They are test labels.
+- 2026-12-28 (M2): Command-response is eligible on 10 of 24 dev channels (24 of 81), replay on 15 of 24 (50 of 81). Source: `results/stream_smoke.json`.
+- 2026-12-28 (M2): L1 + L2 processed 26,653 frames per second on the dev test streams, one process, untuned settings. This is not a p95 latency.
+- 2026-12-28 (M2): Choices the design left open: the command guard alarms at 2 x margin misses and holds 10 frames; replay also abstains on flat train; rolling z uses the previous 256 values and needs 64; the static baseline has no debounce.
+- 2026-12-28 (M2): The engine refuses `l3` layers until Task 4.3, which also adds the predictor's value and command rings.
