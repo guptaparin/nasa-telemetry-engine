@@ -11,6 +11,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sse_starlette import EventSourceResponse
@@ -103,12 +104,15 @@ def create_app(
             ]
         )
 
-    # a plain def: building a session takes a moment and runs on a worker thread
     @app.post("/api/sessions")
-    def create_session(body: schemas.SessionRequest) -> schemas.SessionCreated:
-        return schemas.SessionCreated(
-            session_id=manager.create(body.channel, body.start, body.speed)
-        )
+    async def create_session(
+        body: schemas.SessionRequest, request: Request
+    ) -> schemas.SessionCreated:
+        # building a session takes a moment, so it runs on a worker thread
+        session_id = await run_in_threadpool(manager.create, body.channel, body.start, body.speed)
+        if await request.is_disconnected():  # nobody left to learn the id or delete it
+            manager.close(session_id)
+        return schemas.SessionCreated(session_id=session_id)
 
     @app.get("/api/sessions/{session_id}/events")
     async def session_events(session_id: str) -> EventSourceResponse:

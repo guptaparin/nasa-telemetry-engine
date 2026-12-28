@@ -1,7 +1,7 @@
 // Stand-ins for the two browser APIs that reach the backend. Unit tests only.
 import { vi } from "vitest";
 
-import type { FrameEvent } from "@/lib/api";
+import type { ChannelInfo, FrameEvent } from "@/lib/api";
 
 export class FakeEventSource {
   static all: FakeEventSource[] = [];
@@ -69,5 +69,15 @@ export const frame = (seq: number, over: Partial<FrameEvent> = {}): FrameEvent =
   label: false,
   fault: null,
   step_ms: 0.25,
+  ...over,
+});
+
+export const channel = (id: string, over: Partial<ChannelInfo> = {}): ChannelInfo => ({
+  id,
+  spacecraft: "SMAP",
+  split: "test",
+  flat: false,
+  length: 8000,
+  events: [{ start: 4550, end: 4660, class: "contextual" }],
   ...over,
 });

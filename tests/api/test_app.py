@@ -1,4 +1,5 @@
 import json
+import socket
 import subprocess
 import sys
 import threading
@@ -251,6 +252,33 @@ def test_a_slow_reader_loses_no_frames(manager):
                 break
         assert seen == list(range(3, 63))
         context.__exit__(None, None, None)
+
+
+def test_a_reader_gone_before_the_session_was_built_holds_no_slot():
+    # a tab reloaded while POST /api/sessions is still running never learns the id it must delete
+    built = threading.Event()
+
+    class SlowManager(SessionManager):
+        def create(self, *args):
+            time.sleep(0.5)
+            session = super().create(*args)
+            built.set()
+            return session
+
+    manager = SlowManager()
+    with live_server(manager) as client:
+        body = json.dumps(BODY).encode()
+        for _ in range(5):
+            built.clear()
+            with socket.create_connection((client.base_url.host, client.base_url.port)) as sock:
+                sock.sendall(
+                    b"POST /api/sessions HTTP/1.1\r\nHost: t\r\nContent-Type: application/json\r\n"
+                    + f"Content-Length: {len(body)}\r\n\r\n".encode()
+                    + body
+                )
+                time.sleep(0.1)  # the request has arrived; the tab reloads
+            assert built.wait(10)
+            wait_for(lambda: len(manager) == 0, seconds=2)
 
 
 def test_the_api_does_not_import_torch():
