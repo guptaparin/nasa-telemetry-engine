@@ -53,16 +53,16 @@ type Attempt = { cancelled: boolean; id: string | null; source: EventSource | nu
 // Shared by every hook instance, so a page change releases one session before it asks for the next.
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Close the stream and free the backend slot. Safe to call twice. */
+/**
+ * Free the backend slot and close the stream. Safe to call twice. The DELETE goes first: closing
+ * the stream makes the server free the slot by itself, and the DELETE would then answer 404.
+ */
 function release(attempt: Attempt) {
   attempt.cancelled = true;
-  attempt.source?.close();
-  attempt.source = null;
-  if (attempt.id) {
-    const gone = deleteSession(attempt.id);
-    attempt.id = null;
-    queue = Promise.all([queue, gone]);
-  }
+  const { id, source } = attempt;
+  attempt.id = attempt.source = null;
+  if (!id) return source?.close();
+  queue = Promise.all([queue, deleteSession(id).finally(() => source?.close())]);
 }
 
 /** One live replay session. Pass a request to start it on mount. */
@@ -129,6 +129,7 @@ export function useSession(auto?: Request) {
           on("end", () => {
             cancelAnimationFrame(redraw.current);
             draw();
+            attempt.id = null; // the server freed the slot when its stream ran out
             release(attempt);
             setState((s) => ({ ...s, status: "ended" }));
           });

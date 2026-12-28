@@ -32,8 +32,8 @@ describe("useSession", () => {
   it("closes the stream and deletes the session on unmount", async () => {
     const { api, unmount } = await started();
     unmount();
-    expect(source().closed).toBe(true);
-    await waitFor(() => expect(api.deleted()).toEqual(["s1"]));
+    await waitFor(() => expect(source().closed).toBe(true));
+    expect(api.deleted()).toEqual(["s1"]);
     expect(api.calls.at(-1)!.init.keepalive).toBe(true);
   });
 
@@ -41,21 +41,35 @@ describe("useSession", () => {
     const { api, result } = await started();
     await act(async () => result.current.start("P-2", 0, 50));
     await waitFor(() => expect(api.posts()).toHaveLength(2));
-    expect(FakeEventSource.all[0].closed).toBe(true);
+    await waitFor(() => expect(FakeEventSource.all[0].closed).toBe(true));
     expect(api.calls.map((c) => c.method)).toEqual(["POST", "DELETE", "POST"]);
+  });
+
+  it("sends the DELETE while the stream is still open", async () => {
+    // closing first frees the slot on the server, and the DELETE then answers 404
+    let openAtDelete: boolean | undefined;
+    const { unmount } = await started(
+      fakeApi((c) => {
+        if (c.method === "DELETE") openAtDelete = !source().closed;
+        return undefined;
+      }),
+    );
+    unmount();
+    await waitFor(() => expect(source().closed).toBe(true));
+    expect(openAtDelete).toBe(true);
   });
 
   it("releases on pagehide", async () => {
     const { api } = await started();
     await act(async () => void window.dispatchEvent(new Event("pagehide")));
-    expect(source().closed).toBe(true);
+    await waitFor(() => expect(source().closed).toBe(true));
     expect(api.deleted()).toEqual(["s1"]);
   });
 
   it("releases when the stream fails, and does not let EventSource retry", async () => {
     const { api, result } = await started();
     await act(async () => source().onerror!());
-    expect(source().closed).toBe(true);
+    await waitFor(() => expect(source().closed).toBe(true));
     expect(api.deleted()).toEqual(["s1"]);
     expect(result.current.status).toBe("disconnected");
     expect(result.current.frames).toEqual([]);
@@ -93,11 +107,11 @@ describe("useSession", () => {
     expect(hook.result.current.error).toBe("at most 4 sessions");
   });
 
-  it("releases when the stream ends", async () => {
+  it("closes when the stream ends, and leaves the slot the server already freed", async () => {
     const { api, result } = await started();
     await act(async () => source().emit("end", { seq: 9, reason: "end_of_stream" }));
     expect(result.current.status).toBe("ended");
     expect(source().closed).toBe(true);
-    expect(api.deleted()).toEqual(["s1"]);
+    expect(api.deleted()).toEqual([]);
   });
 });

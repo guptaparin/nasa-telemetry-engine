@@ -185,6 +185,7 @@ label {
 }
 
 .note {
+  max-width: none;
   padding: 8px 16px;
   color: var(--dim);
   border-bottom: 1px solid var(--rule);
