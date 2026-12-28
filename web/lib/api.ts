@@ -76,27 +76,48 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+export async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs?: number,
+): Promise<T> {
+  const abort = new AbortController();
+  const timer = timeoutMs ? setTimeout(() => abort.abort(), timeoutMs) : undefined;
+  const offline = () =>
+    new ApiError(null, abort.signal.aborted ? "the API did not answer" : "the API is not reachable");
   try {
-    response = await fetch(`${API_URL}${path}`, init);
-  } catch {
-    throw new ApiError(null, "the API is not reachable");
+    const response = await fetch(`${API_URL}${path}`, { ...init, signal: abort.signal }).catch(
+      () => {
+        throw offline();
+      },
+    );
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      const detail = typeof body?.detail === "string" ? body.detail : response.statusText;
+      throw new ApiError(response.status, detail);
+    }
+    if (response.status === 204) return undefined as T;
+    return (await response.json().catch(() => {
+      throw offline();
+    })) as T;
+  } finally {
+    clearTimeout(timer);
   }
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const detail = typeof body?.detail === "string" ? body.detail : response.statusText;
-    throw new ApiError(response.status, detail);
-  }
-  return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+// Session requests run one after another per tab, so one that is never answered must give up.
+export const SESSION_TIMEOUT_MS = 10_000;
+
 const post = <T>(path: string, body: unknown) =>
-  apiFetch<T>(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  apiFetch<T>(
+    path,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    SESSION_TIMEOUT_MS,
+  );
 
 export const getResult = <T>(name: ResultName) => apiFetch<T>(`/api/results/${name}`);
 
@@ -110,5 +131,6 @@ export const sessionEventsUrl = (id: string) => `${API_URL}/api/sessions/${id}/e
 
 /** keepalive lets the request outlive a closing tab. A session already gone is fine. */
 export async function deleteSession(id: string): Promise<void> {
-  await apiFetch(`/api/sessions/${id}`, { method: "DELETE", keepalive: true }).catch(() => {});
+  const init = { method: "DELETE", keepalive: true };
+  await apiFetch(`/api/sessions/${id}`, init, SESSION_TIMEOUT_MS).catch(() => {});
 }

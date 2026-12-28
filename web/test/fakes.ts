@@ -40,7 +40,11 @@ export function fakeApi(route?: (call: Call) => Response | Promise<Response> | u
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const call = { method: init.method ?? "GET", url: String(url), init };
     calls.push(call);
-    const routed = await route?.(call);
+    // like the real fetch, a request whose signal aborts rejects
+    const aborted = new Promise<never>((_, reject) => {
+      init.signal?.addEventListener("abort", () => reject(new DOMException("", "AbortError")));
+    });
+    const routed = await Promise.race([route?.(call), aborted]);
     if (routed) return routed;
     if (call.method === "POST" && call.url.endsWith("/api/sessions")) {
       return json({ session_id: `s${++sessions}` });

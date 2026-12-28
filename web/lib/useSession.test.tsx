@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { SESSION_TIMEOUT_MS } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 import { fakeApi, FakeEventSource, frame, json } from "@/test/fakes";
 
@@ -113,5 +114,23 @@ describe("useSession", () => {
     expect(result.current.status).toBe("ended");
     expect(source().closed).toBe(true);
     expect(api.deleted()).toEqual([]);
+  });
+
+  it.each(["POST", "DELETE"])("is not blocked for good by an unanswered %s", async (method) => {
+    vi.useFakeTimers();
+    let hung = false;
+    const api = fakeApi((c) => {
+      if (c.method !== method || hung) return undefined;
+      hung = true;
+      return new Promise<Response>(() => {});
+    });
+    const hook = renderHook(() => useSession());
+    await act(async () => hook.result.current.start("P-1", 0, 50));
+    await act(async () => hook.result.current.start("P-2", 0, 50));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_TIMEOUT_MS)));
+    expect(api.posts()).toHaveLength(2);
+    expect(FakeEventSource.all.at(-1)?.closed).toBe(false);
+    hook.unmount();
+    vi.useRealTimers();
   });
 });
