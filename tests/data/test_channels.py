@@ -7,8 +7,9 @@ import pytest
 
 import telemetry_engine
 from telemetry_engine.data import channels
-from telemetry_engine.data.channels import Access, labeled_channels, load_channel
+from telemetry_engine.data.channels import Access, AccessError, labeled_channels, load_channel
 from telemetry_engine.data.manifest import ChecksumError
+from telemetry_engine.data.split import load_split
 from telemetry_engine.types import Interval
 
 PACKAGE = Path(telemetry_engine.__file__).parent
@@ -20,6 +21,11 @@ def modules_mentioning(word: str) -> set[str]:
         for path in PACKAGE.rglob("*.py")
         if word in path.read_text(encoding="utf-8")
     }
+
+
+@pytest.fixture
+def a_test_channel():
+    return load_split().test[0]
 
 
 def test_dataset_facts():
@@ -80,3 +86,13 @@ def test_final_eval_is_used_only_where_allowed():
         "api/app.py",
         "api/sessions.py",
     }
+
+
+def test_dev_access_rejects_test_channel(a_test_channel):
+    with pytest.raises(AccessError):
+        load_channel(a_test_channel, Access.DEV)
+
+
+def test_dev_access_reads_a_dev_channel():
+    data = load_channel(load_split().dev[0], Access.DEV)
+    assert data.test is not None and data.events

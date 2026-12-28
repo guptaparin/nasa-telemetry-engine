@@ -1,0 +1,91 @@
+{
+ "labels_sha256": "057ce2d6c8875982bf4e5404aefea14efdcbce413d80826d2b737c95b59b7539",
+ "label_rows": 82,
+ "labeled_channels": 81,
+ "labeled_channels_by_spacecraft": {
+  "MSL": 27,
+  "SMAP": 54
+ },
+ "duplicate_label_channels": {
+  "P-2": {
+   "raw": [
+    "[[5350, 6575]]",
+    "[[5300, 6420]]"
+   ],
+   "merged": [
+    [
+     5300,
+     6575
+    ]
+   ]
+  }
+ },
+ "t10_in_label_file": false,
+ "events": 104,
+ "events_by_spacecraft": {
+  "MSL": 36,
+  "SMAP": 68
+ },
+ "event_length_min": 11,
+ "event_length_max": 4218,
+ "earliest_event_start": 290,
+ "train_frames": 196321,
+ "test_frames": 509555,
+ "test_frames_source": "label file num_values",
+ "command_columns": {
+  "MSL": [
+   54
+  ],
+  "SMAP": [
+   24
+  ]
+ },
+ "shortest_train": {
+  "D-12": 312,
+  "T-9": 439,
+  "A-6": 682
+ },
+ "flat_train_channels": 24,
+ "flat_constant": 16,
+ "flat_near_constant": 8,
+ "flat_by_spacecraft": {
+  "MSL": 7,
+  "SMAP": 17
+ },
+ "flat_channels": [
+  "A-1",
+  "A-5",
+  "B-1",
+  "C-2",
+  "D-12",
+  "D-13",
+  "D-14",
+  "D-2",
+  "D-3",
+  "D-4",
+  "D-5",
+  "D-7",
+  "D-8",
+  "D-9",
+  "E-6",
+  "G-2",
+  "G-4",
+  "M-6",
+  "P-10",
+  "P-14",
+  "P-4",
+  "R-1",
+  "S-2",
+  "T-5"
+ ],
+ "train_abs_max": {
+  "channel": "F-5",
+  "value": 4.162651279553374
+ },
+ "longest_label_free_test_run_under_1000": {
+  "T-9": 780,
+  "T-8": 870,
+  "S-2": 916,
+  "D-16": 940
+ }
+}
