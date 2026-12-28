@@ -261,8 +261,8 @@ The held-out channels have **2 logged test runs** ([results/test_runs.jsonl](res
 
 | Kind | Run | Time (UTC) | Commit | Config | Reason |
 | --- | --- | --- | --- | --- | --- |
-| eval | 1 | 2026-12-28T07:26:23+00:00 | `2c15970` | `bfb9e17012c3` | first run |
-| campaign | 1 | 2026-12-28T07:46:47+00:00 | `20631b9` | `bfb9e17012c3` | first run |
+| eval | 1 | 2026-12-28 07:26 | `2c15970` | `bfb9e17012c3` | first run |
+| campaign | 1 | 2026-12-28 07:46 | `20631b9` | `bfb9e17012c3` | first run |
 <!-- END GENERATED: ledger -->
 
 A second run of either kind needs a written reason and appends a line; no line is ever edited. The

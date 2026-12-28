@@ -250,8 +250,14 @@ def edge(r: dict) -> str:
 
 def ledger(r: dict) -> str:
     runs = r["test_runs"]
-    rows = [[run["kind"], str(run["run"]), run["time"], f"`{run['commit'][:7]}`",
-             f"`{run['config_sha256'][:12]}`", run["reason"] or "first run"] for run in runs]
+    rows = [[
+        run["kind"],
+        str(run["run"]),
+        run["time"][:16].replace("T", " "),
+        f"`{run['commit'][:7]}`",
+        f"`{run['config_sha256'][:12]}`",
+        run["reason"] or "first run",
+    ] for run in runs]
     return "\n".join([
         f"The held-out channels have **{len(runs)} logged test runs** "
         "([results/test_runs.jsonl](results/test_runs.jsonl)).",
