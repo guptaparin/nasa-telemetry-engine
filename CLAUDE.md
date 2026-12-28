@@ -11,7 +11,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 
 | Milestone | State |
 |---|---|
-| 1. Data foundation | not started |
+| 1. Data foundation | done, 2026-12-28 |
 | 2. Streaming core, L1, L2 | not started |
 | 3. Forecaster and ONNX | not started |
 | 4. Threshold, tuning, test evaluation | not started |
@@ -53,7 +53,9 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-These are the planned commands. Confirm each one when its milestone creates it.
+Confirmed in Milestone 1: the download, `pytest` and `ruff` lines. The other two are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+
+Setup: `python -m venv .venv`, then `.venv\Scripts\python -m pip install -r requirements.lock.txt` and `.venv\Scripts\python -m pip install --no-deps -e .`
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
@@ -65,4 +67,10 @@ npm --prefix web test
 
 ## Learned so far
 
-Nothing yet. Add short, dated entries at each checkpoint.
+Add short, dated entries at each checkpoint.
+
+- 2026-12-28 (M1): Every design §2 fact re-derived and matched (`results/data_audit.json`).
+- 2026-12-28 (M1): The TranAD fallback matched all 162 stream array hashes in `data/manifest.json`.
+- 2026-12-28 (M1): Hugging Face publishes SHA-256 only for LFS files, so the label CSV is checked against the hash pinned in design §2.1.
+- 2026-12-28 (M1): `audit.py` takes test frame counts from the label file's `num_values` (a test proves they match), so it opens no test stream.
+- 2026-12-28 (M1): Under `Access.TRAIN`, `events` and `classes` are `None` too. They are test labels.
