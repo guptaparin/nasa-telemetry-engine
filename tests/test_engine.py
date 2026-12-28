@@ -166,3 +166,15 @@ def test_static_baseline_handles_bad_input_like_the_engine(quiet):
     v = run(base, with_value(quiet, 300, np.nan))
     assert v[300].alarm and v[300].reasons == ["invalid_value"]
     assert "sequence_gap" in base.step(Frame(2000, 0.0, NO_CMD)).reasons
+
+
+@pytest.mark.parametrize("margin", [0.0, 1.0, 1.25, 1.5, 3.0])
+def test_static_limits_are_the_widest_values_the_baseline_accepts(margin):
+    for seed in range(20):
+        profile = profile_for(noise(seed, 500))
+        baseline = StaticBaseline(profile, margin)
+        lo, hi = baseline.limits
+        width = margin * profile.scaler.scale
+        assert lo == pytest.approx(profile.guards.lo - width)
+        assert hi == pytest.approx(profile.guards.hi + width)
+        assert not any(v.alarm for v in run(baseline, [lo, hi]))
