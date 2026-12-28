@@ -1,0 +1,29 @@
+{
+ "test_run": {
+  "kind": "eval",
+  "run": 1,
+  "commit": "2c159707e88ac649aa0bc1370225834fc915dbe5",
+  "config_sha256": "bfb9e17012c3343f4ac977a614f49c7a0687c20c2078286b5f17998366bc5c5d",
+  "time": "2026-12-28T07:26:23+00:00",
+  "reason": null
+ },
+ "files_sha256": {
+  "artifacts/msl_fp32.onnx": "63138784f1349d25b805302ef7dcb63a41417816428f0bcf82acd48fd6251bb6",
+  "artifacts/msl_int8.onnx": "cb1d868ace5759750c7afc14284fc57adfaa8c047ca848fbc1555fc2939438a5",
+  "artifacts/smap_fp32.onnx": "2741633d61d353331105bea76969d39fa1a05a8040e55c4ebdfa8c6fea4188f6",
+  "artifacts/smap_int8.onnx": "ee8d0d94109ba47497ea6f002005dd3925193d1db6dc27d9066f5b94ea68e0f3",
+  "artifacts/scalers.json": "25b61d1fec9c81403aec5b555e95c3e754637b2e080473dc606270c9b4bd9f3c",
+  "artifacts/guards.json": "3e0191090d92a77f43ecde53c296a6e26a387599f3656718559b8c278bf67e96",
+  "artifacts/tuned_config.json": "04ea48e026b5d290a18cf32ea1fe1d4045f592aa7199397a591bc4929c268fc1",
+  "results/dev_tuning.json": "a6d77424d5262bcf91dd249d611f1d0d88a21cc2bbeb71cbc02e4c93686142ed",
+  "data/split.json": "4095c05866d0160b0379ff82ecd898d4845b6fc54fec0bf3f53b3659243bc1e9",
+  "data/manifest.json": "f5578b78e2cef9c5adfd33d3f8edc8974e828dc222d400c865c130178424441e"
+ },
+ "versions": {
+  "python": "3.12.10",
+  "numpy": "2.5.5",
+  "onnxruntime": "1.32.0"
+ },
+ "cpu": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+ "os": "Windows-11-10.0.26300-SP0"
+}
