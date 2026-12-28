@@ -16,7 +16,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 | 3. Forecaster and ONNX | done, 2026-12-28 |
 | 4. Threshold, tuning, test evaluation | done, 2026-12-28 |
 | 5. Fault suite and API | done, 2026-12-28 |
-| 6. Mission Control Console | not started |
+| 6. Mission Control Console | done, 2026-12-28 |
 | 7. Release | not started |
 
 ## Checkpoint rule
@@ -53,7 +53,7 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), tuning, the engine benchmark and the dry run (M4), and the campaign dry run and the API (M5). `eval.run_test` and `faults.campaign` without `--dry-run` have each run once; another run needs `--rerun-reason` and is a last resort. The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), tuning, the engine benchmark and the dry run (M4), and the campaign dry run and the API (M5). `eval.run_test` and `faults.campaign` without `--dry-run` have each run once; another run needs `--rerun-reason` and is a last resort. The `npm` lines are confirmed (M6); `start.ps1` is planned (M7). The console is at http://localhost:3000. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
@@ -70,6 +70,8 @@ Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, r
 .venv\Scripts\python -m telemetry_engine.faults.campaign --dry-run
 .venv\Scripts\python -m telemetry_engine.api.app
 npm --prefix web test
+npm --prefix web run build
+npm --prefix web run dev
 .\start.ps1
 ```
 
@@ -108,3 +110,8 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M5): Some no-op injections are still detected (seen on dev): an exact hold on a channel that normally jitters trips the flatline guard. They stay excluded, as design §6 says.
 - 2026-12-28 (M5): Choices the design left open: drift and bias direction is random per seed; a capped site keeps its first 3,000 frames; false alarms are per system, not per cell; the session producer computes a frame only when the stream asks (no queue); a never-read session holds its slot for 60 s.
 - 2026-12-28 (M5): `SessionManager` defines `__len__`, so never write `manager or SessionManager()`. It passed the in-process tests; only the live-server tests caught it.
+- 2026-12-28 (M6): The console loads every metric, interval, run count and hash from `/api/results/*`. Fault modes, severities and UI settings (speeds, demo channel A-4, 300-frame lead-in) are constants in `web/`.
+- 2026-12-28 (M6): `useSession` must send the DELETE before closing the `EventSource`; closing first frees the slot and the DELETE then logs a 404 in the browser. `POST /api/sessions` now closes a session whose client left while it was being built.
+- 2026-12-28 (M6): Live time-to-detect has no clean copy to pair with: it counts to the first alarm that switches on inside the fault window. It is not the campaign's scoring, and the lab says so.
+- 2026-12-28 (M6): On A-4 from frame 0, live injections were detected for drift 5, frozen, noise burst 3; replay 0.05 and stealth bias 1 were missed by both systems. One run on one channel, not a result.
+- 2026-12-28 (M6): Choices the design left open: the console says "81 labeled channels (P-2 has two label rows)" so that no count is typed into the UI; the offline banner replaces the view rather than leaving stale numbers on screen; `next.config.ts` has no `cacheComponents`; `@types/node` is 24, which vitest 5 needs.
