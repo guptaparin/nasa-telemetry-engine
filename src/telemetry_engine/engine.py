@@ -5,19 +5,24 @@ for each alarm is known. Nothing looks past the current frame.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
 from telemetry_engine.config import EngineConfig
-from telemetry_engine.data.scaling import Scaler
-from telemetry_engine.layers.guards import GuardProfile, Guards
+from telemetry_engine.data.channels import Access, load_channel
+from telemetry_engine.data.scaling import Scaler, load_scalers
+from telemetry_engine.layers.guards import GuardProfile, Guards, fit_guards
+from telemetry_engine.layers.predictor import WINDOW, last_value_series, predict_series
 from telemetry_engine.layers.replay import ReplayGuard
 from telemetry_engine.layers.statistical import Statistical
+from telemetry_engine.layers.threshold import DynamicThreshold
 from telemetry_engine.stream.ring import Ring
 from telemetry_engine.types import Frame, Verdict
 
 MAX_GAP = 128  # missing frames; a longer gap restarts warm-up
+SEED_FRACTION = 0.2  # the last part of train, whose errors seed the threshold history
 
 
 class Predictor(Protocol):
@@ -33,6 +38,28 @@ class ChannelProfile:
     scaler: Scaler
     guards: GuardProfile
     seed_errors: np.ndarray
+
+
+def build_profile(chan_id: str, model_path: Path | None) -> ChannelProfile:
+    """Everything the engine needs for one channel, from its train stream only.
+
+    model_path is the forecaster whose errors seed the threshold; None means last-value.
+    """
+    chan = load_channel(chan_id, Access.TRAIN)
+    scaler = load_scalers()[chan_id]
+    values = scaler.transform(chan.train).astype(np.float32)
+    if model_path is None:
+        preds = last_value_series(values)
+    else:
+        preds = predict_series(model_path, values, chan.train_cmd)
+    start = max(int(len(values) * (1 - SEED_FRACTION)), WINDOW)
+    return ChannelProfile(
+        chan_id=chan_id,
+        spacecraft=chan.spacecraft,
+        scaler=scaler,
+        guards=fit_guards(chan.train, chan.train_cmd, scaler),
+        seed_errors=np.abs(values[start:] - preds[start:]),
+    )
 
 
 @dataclass(frozen=True, eq=False)
@@ -76,8 +103,8 @@ class Intake:
 
 class Engine:
     def __init__(self, chan: ChannelProfile, config: EngineConfig, predictor: Predictor | None):
-        if "l3" in config.layers:
-            raise NotImplementedError("the forecaster layer is not built yet (plan Task 4.3)")
+        if "l3" in config.layers and predictor is None:
+            raise ValueError("the forecaster layer needs a predictor")
         self.profile = chan
         self.config = config
         self.predictor = predictor
@@ -87,7 +114,7 @@ class Engine:
 
     def _build_layers(self) -> None:
         chan, config = self.profile, self.config
-        self._guards = self._replay = self._statistical = None
+        self._guards = self._replay = self._statistical = self._threshold = None
         if "l1" in config.layers:
             self._guards = Guards(chan.guards, chan.scaler, config.margins)
             margin = config.margins.get("replay")
@@ -97,6 +124,10 @@ class Engine:
             )
         if "l2" in config.layers:
             self._statistical = Statistical(chan.scaler, **config.l2)
+        if "l3" in config.layers:
+            self._threshold = DynamicThreshold(**config.l3, seed_errors=chan.seed_errors)
+            self._values = Ring(WINDOW)  # scaled values before the current frame
+            self._cmds = Ring(WINDOW, width=chan.guards.n_cmd)  # up to the current frame
 
     @property
     def replay_history(self) -> Ring | None:
@@ -119,15 +150,38 @@ class Engine:
             scores["l2"] = self._statistical.update(checked.frame.value)
             if scores["l2"] >= 1:
                 reasons.append("statistical")
+        pred = band = None
+        if self._threshold is not None:
+            scores["l3"], pred, band = self._forecast(checked.frame)
+            if scores["l3"] >= 1:
+                reasons.append("forecast")
 
         fused = max(scores.values(), default=0.0)
         self._over = self._over + 1 if fused >= 1 else 0
         alarm = self._over >= self.config.debounce
         if checked.faults:  # bad input skips the debounce
             fused, alarm = max(fused, 1.0), True
-        return Verdict(frame.seq, fused, alarm, scores, reasons, pred=None, band=None)
+        return Verdict(frame.seq, fused, alarm, scores, reasons, pred=pred, band=band)
+
+    def _forecast(self, frame: Frame) -> tuple[float, float | None, tuple[float, float] | None]:
+        """L3 score, and the prediction and band in raw units. Silent for the first 128."""
+        center, scale = self.profile.scaler.center, self.profile.scaler.scale
+        value = np.float32((frame.value - center) / scale)
+        self._cmds.push(frame.cmd)
+        out = (0.0, None, None)
+        if len(self._values) == WINDOW:
+            pred = self.predictor.predict(self._values.last(WINDOW)[:, 0], self._cmds.last(WINDOW))
+            score = self._threshold.update(abs(float(value) - pred))
+            eps = self._threshold.epsilon
+            band = (center + (pred - eps) * scale, center + (pred + eps) * scale)
+            out = (score, center + pred * scale, band)
+        self._values.push(value)
+        return out
 
     @property
     def state_bytes(self) -> int:
         parts = (self._intake, self._guards, self._replay, self._statistical)
-        return sum(part.nbytes for part in parts if part is not None)
+        total = sum(part.nbytes for part in parts if part is not None)
+        if self._threshold is not None:
+            total += self._threshold.nbytes + self._values.nbytes + self._cmds.nbytes
+        return total

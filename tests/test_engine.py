@@ -141,8 +141,8 @@ def test_layers_can_be_run_alone(make_engine, quiet):
         assert set(v[0].scores) == {layer}
 
 
-def test_forecaster_layer_is_refused_until_it_exists(make_engine):
-    with pytest.raises(NotImplementedError):
+def test_forecaster_layer_needs_a_predictor(make_engine):
+    with pytest.raises(ValueError):
         make_engine(dataclasses.replace(CONFIG, layers=("l3",)))
 
 

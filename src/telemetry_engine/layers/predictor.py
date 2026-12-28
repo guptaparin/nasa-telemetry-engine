@@ -56,6 +56,14 @@ class LastValuePredictor:
         return float(np.ravel(values)[-1])
 
 
+def last_value_series(values: np.ndarray) -> np.ndarray:
+    """LastValuePredictor over a whole stream, NaN for the first 128 like predict_series."""
+    values = np.asarray(values, dtype=np.float32)
+    preds = np.full(len(values), np.nan)
+    preds[WINDOW:] = values[WINDOW - 1 : -1]
+    return preds
+
+
 def predict_series(path: Path, values: np.ndarray, cmds: np.ndarray) -> np.ndarray:
     """One prediction per frame of a whole stream, NaN for the first 128."""
     preds = np.full(len(values), np.nan)
