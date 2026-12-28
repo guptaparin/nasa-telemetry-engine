@@ -36,12 +36,16 @@ def _longest_run(mask: np.ndarray) -> int:
     return int(np.diff(breaks).max()) - 1
 
 
+def activations(column: np.ndarray) -> np.ndarray:
+    """Frames where a command turns on and a full response window follows."""
+    edges = np.flatnonzero((column[1:] > 0.5) & (column[:-1] <= 0.5)) + 1
+    return edges[edges < len(column) - RESPONSE_WINDOW]
+
+
 def _responsive(train: np.ndarray, cmd: np.ndarray, delta: float) -> dict[int, float]:
     found = {}
-    last_start = len(train) - RESPONSE_WINDOW  # an activation needs a complete window
     for column in range(cmd.shape[1]):
-        edges = np.flatnonzero((cmd[1:, column] > 0.5) & (cmd[:-1, column] <= 0.5)) + 1
-        edges = edges[edges < last_start]
+        edges = activations(cmd[:, column])
         if len(edges) < MIN_ACTIVATIONS:
             continue
         answered = [
