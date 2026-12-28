@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from telemetry_engine.data.scaling import Scaler, is_flat
+from telemetry_engine.layers.replay import longest_natural_run
 from telemetry_engine.types import Frame
 
 RESPONSE_WINDOW = 10  # frames a command has to move the value; also how long a miss is held
@@ -57,17 +58,20 @@ def fit_guards(train: np.ndarray, train_cmd: np.ndarray, scaler: Scaler) -> Guar
     max_step = float(steps.max())
     max_flat_run = _longest_run(steps == 0) + 1  # in frames, not steps
     responsive = _responsive(train, train_cmd, RESPONSE_DELTA * scaler.scale)
+    natural_run = longest_natural_run(train, scaler.scale)
     return GuardProfile(
         lo=float(train.min()),
         hi=float(train.max()),
         max_step=max_step,
         max_flat_run=max_flat_run,
         responsive_cmds=responsive,
+        natural_replay_run=natural_run,
         eligible={
             "bounds": True,
             "flatline": not is_flat(train),
             "slew": max_step > 0,
             "command": bool(responsive),
+            "replay": not is_flat(train) and natural_run < len(train) / 2,
         },
     )
 
