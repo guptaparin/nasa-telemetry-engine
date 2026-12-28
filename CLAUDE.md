@@ -55,8 +55,6 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 Confirmed in Milestone 1: the download, `pytest` and `ruff` lines. The other two are planned; confirm each when its milestone creates it. Tests need the downloaded data.
 
-Setup: `python -m venv .venv`, then `.venv\Scripts\python -m pip install -r requirements.lock.txt` and `.venv\Scripts\python -m pip install --no-deps -e .`
-
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
 .venv\Scripts\python -m pytest -n 4
