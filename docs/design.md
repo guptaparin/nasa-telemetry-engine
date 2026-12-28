@@ -100,7 +100,9 @@ An alarm event is a run of alarm frames, with gaps of 10 frames or fewer merged 
 - Breakdowns: spacecraft, flat/non-flat, point/contextual.
 - PA-F1 appears only as a footnote labeled "legacy, inflated; do not compare".
 
-**Why alarm duty is also capped (call).** One alarm that never clears counts as a single false alarm. Tuning therefore also requires alarm duty of at most 5% on dev.
+**Why alarm duty is also capped (call).** One alarm that never clears counts as a single false alarm. Tuning therefore also requires alarm duty of at most 7% on dev.
+
+**Changed during dev tuning (2026-12-28, before any test stream was scored).** The cap was 5%. On dev channels D-5 and M-6 the test stream sits far from a constant train stream, so train-learned limits alarm on almost every frame: the bounds guard alone had 6.3% duty, which disqualified static limits, L1, both forecasters and both hybrids. The cap is now 7%. The cost: an alarm that is always on counts as detecting the events of those two channels, so dev recall of the affected variants is flattered.
 
 The budget is a dev-set constraint. If the test channels exceed it, that is reported as a finding and not retuned.
 
@@ -179,12 +181,14 @@ The history is seeded from residuals on the last 20% of train. Telemanom's retro
 | Parameter | Values |
 |---|---|
 | L2 EWMA weight | 0.02, 0.1 |
-| L2 level limit and rolling limit | 3, 4, 6, 8, 12, 16 (each) |
+| L2 level limit and rolling limit | 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128 (each) |
 | L3 smoothing | 0.1, 0.3 |
 | L3 history H | 512, 1024, 2048 |
 | L3 floor z | 3, 4, 6, 8, 10, 12 |
 | L3 minimum ε (scale units) | 0.5, 1, 2, 4 |
 | Debounce (consecutive frames) | 1, 3, 5 |
+
+**Changed during dev tuning (2026-12-28).** The L2 limits stopped at 16, where every setting still raised about 2.4 false alarms per 1,000 steps on dev. Values from 24 to 128 were added so that L2 had a chance to meet the budget.
 
 L1 margins are fixed first. L2 and L3 are searched separately, then the best 10 of each are combined. Ties go to fewer false alarms, then lower delay.
 

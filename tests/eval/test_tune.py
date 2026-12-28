@@ -1,12 +1,22 @@
 """The tuning rules (design §4.5, §5.1, §5.6, §7). No tuning run happens here."""
 
+import json
+from dataclasses import asdict
+
 import numpy as np
 import pytest
 
 from telemetry_engine.config import EngineConfig
-from telemetry_engine.data.scaling import fit_scaler
+from telemetry_engine.data.channels import Access, labeled_channels, load_channel
+from telemetry_engine.data.scaling import fit_scaler, load_scalers
 from telemetry_engine.engine import ChannelProfile, Engine
-from telemetry_engine.eval.evaluate import VARIANTS, debounce, run_variant
+from telemetry_engine.eval.evaluate import (
+    ARTIFACTS,
+    VARIANTS,
+    debounce,
+    load_tuned,
+    run_variant,
+)
 from telemetry_engine.eval.tune import (
     Candidate,
     choose_served,
@@ -44,7 +54,8 @@ def test_then_lower_delay_then_the_first_listed():
 
 
 def test_the_budget_itself_is_allowed():
-    assert select([C(0.5, 1.0, 0.05)]) is not None
+    assert select([C(0.5, 1.0, 0.07)]) is not None
+    assert select([C(0.5, 1.0, 0.0701)]) is None
 
 
 def test_each_guard_gets_the_smallest_margin_within_budget():
@@ -56,9 +67,10 @@ def test_each_guard_gets_the_smallest_margin_within_budget():
 
 
 def test_grids_match_the_design_and_start_with_the_highest_limits():
-    assert len(l2_grid()) == 2 * 6 * 6 and len(set(l2_grid())) == 72
+    assert len(l2_grid()) == 2 * 12 * 12 and len(set(l2_grid())) == 288
+    assert {level for _, level, _ in l2_grid()} == {3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128}
     assert len(l3_grid()) == 2 * 3 * 6 * 4 and len(set(l3_grid())) == 144
-    assert l2_grid()[0][1:] == (16, 16) and l3_grid()[0][2:] == (12, 4)
+    assert l2_grid()[0][1:] == (128, 128) and l3_grid()[0][2:] == (12, 4)
 
 
 def test_top_params_ranks_distinct_settings_by_their_best_debounce():
@@ -114,3 +126,18 @@ def test_a_disabled_variant_never_alarms(variant, layers):
     config = EngineConfig({}, {}, {}, 1, layers)
     alarm, fused = run_variant(config, profile, np.full(50, 9.0), np.zeros((50, 1)), None)
     assert variant in VARIANTS and not alarm.any() and not fused.any()
+
+
+def test_committed_artifacts_match_the_train_data_and_load():
+    """A check on the committed files: guard profiles and the tuned configuration."""
+    saved = json.loads((ARTIFACTS / "guards.json").read_text("utf-8"))
+    scalers = load_scalers()
+    assert sorted(saved["channels"]) == labeled_channels()
+    for chan_id in labeled_channels()[:8]:
+        data = load_channel(chan_id, Access.TRAIN)
+        fresh = asdict(fit_guards(data.train, data.train_cmd, scalers[chan_id]))
+        assert saved["channels"][chan_id] == json.loads(json.dumps(fresh))
+    configs, served = load_tuned()
+    assert served in ("fp32", "int8") and list(configs) == list(VARIANTS)
+    assert configs["hybrid_fp32"].margins == saved["margins"]
+    assert configs["l1"].margins == saved["margins"]

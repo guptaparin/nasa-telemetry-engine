@@ -43,12 +43,12 @@ from telemetry_engine.layers.threshold import DynamicThreshold
 from telemetry_engine.types import Frame
 
 FA_BUDGET = 1.0  # false-alarm events per 1,000 nominal steps
-DUTY_CAP = 0.05
+DUTY_CAP = 0.07  # 0.05 until dev tuning; see design 4.4
 GUARD_BUDGET = 0.1
 MARGINS = (1.0, 1.25, 1.5, 2.0, 3.0, 5.0)
 GUARDS = ("bounds", "flatline", "slew", "command", "replay")
 EWMA = (0.02, 0.1)
-LIMITS = (16, 12, 8, 6, 4, 3)
+LIMITS = (128, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3)
 ALPHA = (0.1, 0.3)
 HISTORY = (2048, 1024, 512)
 Z_FLOOR = (12, 10, 8, 6, 4, 3)

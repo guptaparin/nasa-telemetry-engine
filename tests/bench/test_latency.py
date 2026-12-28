@@ -34,6 +34,23 @@ def test_model_report_has_environment_sizes_memory_and_repeats(tmp_path):
             assert at["rss_mb"] > 0 and at["rss_added_mb"] > 0
 
 
-def test_engine_scope_is_refused_until_the_engine_has_a_forecaster():
-    with pytest.raises(SystemExit, match="Task 4.3"):
-        latency.main(["--scope", "engine"])
+def test_engine_report_times_the_tuned_hybrid_and_keeps_the_model_section(tmp_path):
+    out = tmp_path / "edge.json"
+    out.write_text('{"model": {"kept": true}}', encoding="utf-8")
+    latency.run_engine(out, frames=200, warmup=150, threads=(1,), spacecraft=("SMAP",))
+    doc = json.loads(out.read_text("utf-8"))
+    assert doc["model"] == {"kept": True}
+    engine = doc["engine"]
+    assert engine["cpu"] and engine["power"]["on_ac"] is not None
+    assert (engine["frames"], engine["warmup"], engine["repeats"]) == (200, 150, 5)
+    assert engine["budget_p95_ms"] == 5.0 and isinstance(engine["within_budget"], bool)
+    for precision in ("fp32", "int8"):
+        row = engine["models"]["smap"][precision]
+        assert row["layers"] == ["l1", "l2", "l3"] and row["state_bytes"] > 0 and row["channel"]
+        at = row["threads"]["1"]
+        assert len(at["repeats"]) == 5 and 0 < at["median"]["p50_ms"] <= at["median"]["p99_ms"]
+
+
+def test_the_timed_channel_runs_every_guard():
+    channel = latency.busiest_channel("SMAP")
+    assert channel.train_cmd.shape[1] == 24 and channel.train.std() >= 0.01
