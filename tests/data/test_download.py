@@ -220,3 +220,12 @@ def test_write_manifest_checks_published_hash(tree, root):
     with pytest.raises(ChecksumError):
         download.write_manifest(root)
     assert not download.MANIFEST_PATH.exists()
+
+
+def test_fallback_repairs_a_damaged_parquet_file(tranad_repo, root):
+    # The loader prefers parquet, so a damaged one must not survive a fallback run.
+    ensure_data(root)
+    target(root).write_bytes(b"damaged")
+    ensure_data(root, source="tranad")
+    assert not target(root).exists()
+    assert np.array_equal(np.load(root / "train" / "A-1.npy"), ARRAY)

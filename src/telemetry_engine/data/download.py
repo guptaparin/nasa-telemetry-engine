@@ -110,7 +110,11 @@ def _tranad_ok(path: Path, entry: Entry) -> bool:
 
 
 def _sync_tranad(entries: list[Entry], root: Path) -> int:
-    missing = [e for e in entries if not _tranad_ok(_tranad_target(e, root), e)]
+    missing = [
+        e
+        for e in entries
+        if not (_hf_ok(e.local(root), e) or _tranad_ok(_tranad_target(e, root), e))
+    ]
     if not missing:
         return 0
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -128,6 +132,7 @@ def _sync_tranad(entries: list[Entry], root: Path) -> int:
             final = _tranad_target(entry, root)
             relative = final.relative_to(root)
             final.unlink(missing_ok=True)
+            entry.local(root).unlink(missing_ok=True)  # a damaged parquet would be read first
             part = _part(final)
             shutil.copyfile(clone / "data" / "SMAP_MSL" / relative, part)
             _commit(part, final, None if _tranad_ok(part, entry) else "values differ from manifest")
