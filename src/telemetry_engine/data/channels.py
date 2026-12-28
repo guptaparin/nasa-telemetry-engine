@@ -142,3 +142,13 @@ def load_channel(chan_id: str, access: Access) -> ChannelData:
         events=events,
         classes=classes,
     )
+
+
+def check_present() -> int:
+    """Raise unless every labeled channel's streams are on disk. Returns their number."""
+    manifest = Manifest.load(MANIFEST_PATH)
+    chans = labeled_channels()
+    for chan in chans:
+        for split in ("train", "test"):
+            _locate(manifest.entry(f"data/{split}/{chan}.parquet"))
+    return len(chans)
