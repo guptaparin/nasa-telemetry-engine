@@ -17,7 +17,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 | 4. Threshold, tuning, test evaluation | done, 2026-12-28 |
 | 5. Fault suite and API | done, 2026-12-28 |
 | 6. Mission Control Console | done, 2026-12-28 |
-| 7. Release | not started |
+| 7. Release | done, 2026-12-28 |
 
 ## Checkpoint rule
 
@@ -53,7 +53,7 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), tuning, the engine benchmark and the dry run (M4), and the campaign dry run and the API (M5). `eval.run_test` and `faults.campaign` without `--dry-run` have each run once; another run needs `--rerun-reason` and is a last resort. The `npm` lines are confirmed (M6); `start.ps1` is planned (M7). The console is at http://localhost:3000. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), tuning, the engine benchmark and the dry run (M4), and the campaign dry run and the API (M5). `eval.run_test` and `faults.campaign` without `--dry-run` have each run once; another run needs `--rerun-reason` and is a last resort. The `npm` lines are confirmed (M6) and `start.ps1` (M7). `start.sh` has never run on Linux or macOS. After a result file changes, run `python scripts/render_readme_tables.py`. The console is at http://localhost:3000. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
@@ -115,3 +115,8 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M6): Live time-to-detect has no clean copy to pair with: it counts to the first alarm that switches on inside the fault window. It is not the campaign's scoring, and the lab says so.
 - 2026-12-28 (M6): On A-4 from frame 0, live injections were detected for drift 5, frozen, noise burst 3; replay 0.05 and stealth bias 1 were missed by both systems. One run on one channel, not a result.
 - 2026-12-28 (M6): Choices the design left open: the console says "81 labeled channels (P-2 has two label rows)" so that no count is typed into the UI; the offline banner replaces the view rather than leaving stale numbers on screen; `next.config.ts` has no `cacheComponents`; `@types/node` is 24, which vitest 5 needs.
+- 2026-12-28 (M7): Published at https://github.com/guptaparin/nasa-telemetry-engine (public). README tables are generated; `tests/test_readme.py` fails on drift.
+- 2026-12-28 (M7): Session requests abort after 10 s (`web/lib/api.ts`). The queue is shared per tab, so an unanswered request used to block it.
+- 2026-12-28 (M7): `start.sh` was only parsed with `bash -n` and its port check run once in Git Bash. Automatic browser opening was not exercised in either launcher.
+- 2026-12-28 (M7): GitHub renders a README about 570 px wide in a narrow window and hides extra table columns. The results table is split so that false alarms stay visible.
+- 2026-12-28 (M7): README media was captured from the running console with headless Edge; the GIF was assembled with the `sharp` in `web/node_modules`. The capture script is not in the repo.
