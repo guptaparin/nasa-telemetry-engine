@@ -45,9 +45,9 @@ class Checked:
 class Intake:
     """Bad input handling, shared by the engine and the static baseline."""
 
-    def __init__(self, fallback: float):
+    def __init__(self, fallback: float, n_cmd: int):
         self._value = fallback
-        self._cmd: np.ndarray | None = None
+        self._cmd = np.zeros(n_cmd)  # last good command row
         self._seq: int | None = None
 
     def check(self, frame: Frame) -> Checked:
@@ -65,10 +65,13 @@ class Intake:
         if np.isfinite(value):
             self._value = value
         if bad_cmd.any():
-            last = np.zeros_like(cmd) if self._cmd is None else self._cmd
-            cmd = np.where(bad_cmd, last, cmd)
-        self._cmd = np.array(cmd)
+            cmd = np.where(bad_cmd, self._cmd, cmd)
+        self._cmd[:] = cmd
         return Checked(Frame(frame.seq, self._value, cmd), faults, restart)
+
+    @property
+    def nbytes(self) -> int:
+        return self._cmd.nbytes
 
 
 class Engine:
@@ -78,7 +81,7 @@ class Engine:
         self.profile = chan
         self.config = config
         self.predictor = predictor
-        self._intake = Intake(chan.scaler.center)
+        self._intake = Intake(chan.scaler.center, chan.guards.n_cmd)
         self._over = 0  # consecutive frames at or over the limit
         self._build_layers()
 
@@ -126,5 +129,5 @@ class Engine:
 
     @property
     def state_bytes(self) -> int:
-        parts = (self._guards, self._replay, self._statistical)
+        parts = (self._intake, self._guards, self._replay, self._statistical)
         return sum(part.nbytes for part in parts if part is not None)

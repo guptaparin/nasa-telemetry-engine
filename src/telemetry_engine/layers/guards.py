@@ -28,6 +28,7 @@ class GuardProfile:
     responsive_cmds: dict[int, float] = field(default_factory=dict)  # command -> response rate
     natural_replay_run: int = 0
     eligible: dict[str, bool] = field(default_factory=dict)
+    n_cmd: int = 0  # command columns in the stream
 
 
 def _longest_run(mask: np.ndarray) -> int:
@@ -70,6 +71,7 @@ def fit_guards(train: np.ndarray, train_cmd: np.ndarray, scaler: Scaler) -> Guar
         max_flat_run=max_flat_run,
         responsive_cmds=responsive,
         natural_replay_run=natural_run,
+        n_cmd=train_cmd.shape[1],
         eligible={
             "bounds": True,
             "flatline": not is_flat(train),

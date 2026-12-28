@@ -109,6 +109,13 @@ def test_state_is_constant_size(engine, xs):
     assert engine.state_bytes == n and n > 0
 
 
+def test_state_counts_the_stored_command_row(make_engine, xs):
+    engine = make_engine(dataclasses.replace(CONFIG, layers=()))
+    assert engine.state_bytes == NO_CMD.nbytes  # allocated at start, before any frame
+    run(engine, xs[:10])
+    assert engine.state_bytes == NO_CMD.nbytes
+
+
 def test_debounce_needs_consecutive_frames(engine, quiet):
     v = run(engine, with_value(quiet, 300, 2.0))  # one-frame spike
     assert v[300].fused >= 1 and not any(x.alarm for x in v)

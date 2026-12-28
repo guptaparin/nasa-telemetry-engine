@@ -11,7 +11,7 @@ class StaticBaseline:
         self._lo, self._hi = profile.guards.lo, profile.guards.hi
         # strictly past train min/max widened by margin x scale, as in the L1 bounds guard
         self._limit = float(np.nextafter(margin * profile.scaler.scale, np.inf))
-        self._intake = Intake(profile.scaler.center)
+        self._intake = Intake(profile.scaler.center, profile.guards.n_cmd)
 
     def step(self, frame: Frame) -> Verdict:
         checked = self._intake.check(frame)
