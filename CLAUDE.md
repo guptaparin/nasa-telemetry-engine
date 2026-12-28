@@ -14,7 +14,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 | 1. Data foundation | done, 2026-12-28 |
 | 2. Streaming core, L1, L2 | done, 2026-12-28 |
 | 3. Forecaster and ONNX | done, 2026-12-28 |
-| 4. Threshold, tuning, test evaluation | not started |
+| 4. Threshold, tuning, test evaluation | done, 2026-12-28 |
 | 5. Fault suite and API | not started |
 | 6. Mission Control Console | not started |
 | 7. Release | not started |
@@ -53,7 +53,7 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), and training, export and the model benchmark (M3, run the benchmark alone). The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), and tuning, the engine benchmark and the dry run (M4). `eval.run_test` without `--dry-run` has run once; another run needs `--rerun-reason` and is a last resort. The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
@@ -63,6 +63,10 @@ Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, r
 .venv\Scripts\python -m telemetry_engine.train.fit
 .venv\Scripts\python -m telemetry_engine.train.export
 .venv\Scripts\python -m telemetry_engine.bench.latency --scope model
+.venv\Scripts\python -m telemetry_engine.eval.tune
+.venv\Scripts\python -m telemetry_engine.bench.latency --scope engine
+.venv\Scripts\python -m telemetry_engine.eval.tune --serve
+.venv\Scripts\python -m telemetry_engine.eval.run_test --dry-run
 npm --prefix web test
 .\start.ps1
 ```
@@ -86,3 +90,11 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M3): INT8 is less accurate than FP32: validation Huber 0.0773 vs 0.0710 (SMAP) and 0.3278 vs 0.2631 (MSL, worse than last-value). Source: `results/onnx_export.json`. The large MSL gaps are in D-15, F-7, F-8 and M-2, which have large scaled values; fixed activation ranges are the likely cause.
 - 2026-12-28 (M3): INT8 is half the file size but not faster: about equal to FP32 at 1 thread and slower at 2 or more. Source: `results/edge_bench.json`.
 - 2026-12-28 (M3): Choices the design left open: predictors take scaled values and clip inputs themselves; targets are not clipped; the benchmark times input assembly plus inference; `--scope engine` is refused until Task 4.3.
+- 2026-12-28 (M4): The test evaluation has run once (`results/test_runs.jsonl`, run 1). Nothing was tuned afterwards. Source for the numbers below: `results/test_eval.json`, 57 channels, 74 events.
+- 2026-12-28 (M4): Event recall / F1 on test: static 0.419 / 0.517, last-value 0.608 / 0.393, L3 FP32 0.716 / 0.391, hybrid FP32 (served) 0.730 / 0.361. The hybrid finds more events than static limits but is far less precise (0.240 vs 0.674).
+- 2026-12-28 (M4): TCN FP32 vs last-value: recall +0.108 [0.029, 0.200] and range F1 +0.100 [0.032, 0.177]; event F1 and PR-AUC show no difference; alarm duty is higher (0.041 vs 0.001). INT8 recall does not differ from last-value.
+- 2026-12-28 (M4): Every variant held both budgets on pooled test data. MSL and flat channels alone exceed 7% duty for most variants, and C-2 and P-15 are in alarm more than half the time for several.
+- 2026-12-28 (M4): Seven of the 8 variants detect all 20 events on flat-train channels (L2 detects 13). On non-flat channels: static 11 of 54, hybrid FP32 34 of 54.
+- 2026-12-28 (M4): Changed on dev only, before the test run (design 4.4, 5.5, 5.6): errors above the threshold are left out of its history; the alarm-duty cap went from 5% to 7% (D-5 and M-6 alarm on almost every frame); the L2 limit grid was extended to 128. L2 qualifies with `roll_limit` 128, so its rolling part barely acts.
+- 2026-12-28 (M4): Full-engine p95 is 0.30 ms (FP32) and 0.33 ms (INT8), one thread, on AC (`results/edge_bench.json`). `served_model` is fp32: equal dev recall, lower p95.
+- 2026-12-28 (M4): Choices the design left open: false alarms and range scores are pooled over channels; L1 margins are chosen at debounce 1; exact ties in tuning go to the higher limits; the z search steps by 0.5.
