@@ -1,2 +1,4 @@
 # The run ledger is append-only: never let line-ending conversion rewrite its lines.
 results/test_runs.jsonl -text
+# Git Bash and WSL cannot run a script with CRLF line endings.
+*.sh text eol=lf
