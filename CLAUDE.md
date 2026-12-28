@@ -15,7 +15,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 | 2. Streaming core, L1, L2 | done, 2026-12-28 |
 | 3. Forecaster and ONNX | done, 2026-12-28 |
 | 4. Threshold, tuning, test evaluation | done, 2026-12-28 |
-| 5. Fault suite and API | not started |
+| 5. Fault suite and API | done, 2026-12-28 |
 | 6. Mission Control Console | not started |
 | 7. Release | not started |
 
@@ -53,7 +53,7 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), and tuning, the engine benchmark and the dry run (M4). `eval.run_test` without `--dry-run` has run once; another run needs `--rerun-reason` and is a last resort. The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), training, export and the model benchmark (M3, run the benchmark alone), tuning, the engine benchmark and the dry run (M4), and the campaign dry run and the API (M5). `eval.run_test` and `faults.campaign` without `--dry-run` have each run once; another run needs `--rerun-reason` and is a last resort. The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
@@ -67,6 +67,8 @@ Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, r
 .venv\Scripts\python -m telemetry_engine.bench.latency --scope engine
 .venv\Scripts\python -m telemetry_engine.eval.tune --serve
 .venv\Scripts\python -m telemetry_engine.eval.run_test --dry-run
+.venv\Scripts\python -m telemetry_engine.faults.campaign --dry-run
+.venv\Scripts\python -m telemetry_engine.api.app
 npm --prefix web test
 .\start.ps1
 ```
@@ -98,3 +100,11 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M4): Changed on dev only, before the test run (design 4.4, 5.5, 5.6): errors above the threshold are left out of its history; the alarm-duty cap went from 5% to 7% (D-5 and M-6 alarm on almost every frame); the L2 limit grid was extended to 128. L2 qualifies with `roll_limit` 128, so its rolling part barely acts.
 - 2026-12-28 (M4): Full-engine p95 is 0.30 ms (FP32) and 0.33 ms (INT8), one thread, on AC (`results/edge_bench.json`). `served_model` is fp32: equal dev recall, lower p95.
 - 2026-12-28 (M4): Choices the design left open: false alarms and range scores are pooled over channels; L1 margins are chosen at debounce 1; exact ties in tuning go to the higher limits; the z search steps by 0.5.
+- 2026-12-28 (M5): The fault campaign has run once (`results/test_runs.jsonl`, kind campaign). Source for the numbers below: `results/fault_campaign.json`, 57 channels, served hybrid FP32 vs static.
+- 2026-12-28 (M5): Hybrid beats static clearly on frozen (0.817 vs 0.010), replay (0.646 / 0.340 / 0.257 vs 0.035 / 0.027 / 0.018 at noise 0 / 0.05 / 0.2) and stealthy bias (0.035 / 0.304 / 0.684 vs 0 by construction).
+- 2026-12-28 (M5): Drift and noise burst detection rates are level (intervals of the difference include 0). Static is faster on noise bursts (median 8 / 1 / 0 frames vs 10 / 5 / 4); it has no debounce and the hybrid waits 5 frames.
+- 2026-12-28 (M5): Hybrid false alarms on clean copies are 0.560 per 1,000 frames vs 0.078 for static (duty 0.027 vs 0.017).
+- 2026-12-28 (M5): Weak spots: stealth bias at 0.5 x scale (0.035), 2 x scale drift on non-flat channels (0.450, static the same), replay on the 22 of 57 channels where the replay guard abstains (0.150 to 0.191).
+- 2026-12-28 (M5): Some no-op injections are still detected (seen on dev): an exact hold on a channel that normally jitters trips the flatline guard. They stay excluded, as design §6 says.
+- 2026-12-28 (M5): Choices the design left open: drift and bias direction is random per seed; a capped site keeps its first 3,000 frames; false alarms are per system, not per cell; the session producer computes a frame only when the stream asks (no queue); a never-read session holds its slot for 60 s.
+- 2026-12-28 (M5): `SessionManager` defines `__len__`, so never write `manager or SessionManager()`. It passed the in-process tests; only the live-server tests caught it.
