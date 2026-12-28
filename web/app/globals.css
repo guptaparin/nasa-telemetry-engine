@@ -565,3 +565,30 @@ tr.served th::after {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* thread sweep: FP32 and INT8 in the two series colors, always named in the legend */
+figure.chart figcaption {
+  margin-top: 8px;
+}
+
+.sweep.fp32 circle {
+  fill: var(--actual);
+}
+
+.sweep.int8 circle {
+  fill: var(--predicted);
+}
+
+.sweep circle {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.sweep .whisker {
+  stroke: var(--dim);
+  stroke-width: 1;
+}
+
+.sweeps figure {
+  max-width: 480px;
+}
