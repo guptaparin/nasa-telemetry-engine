@@ -34,7 +34,7 @@ class ReplayGuard:
         # a run must be strictly longer than margin x the natural run, and at least MIN_RUN
         self._limit = max(int(margin * natural_run) + 1, MIN_RUN)
         lags = MAX_LAG - MIN_LAG + 1
-        self._history = Ring(MAX_LAG + 1, dtype=np.float64)
+        self.history = Ring(MAX_LAG + 1, dtype=np.float64)
         self._run = np.zeros(lags, dtype=np.int32)
         self._changes = np.zeros(lags, dtype=np.int32)
         self._prev: float | None = None
@@ -42,7 +42,7 @@ class ReplayGuard:
     def update(self, x: float) -> float:
         if not self.eligible:
             return 0.0
-        past = self._history.last(MAX_LAG)[:, 0]
+        past = self.history.last(MAX_LAG)[:, 0]
         n = len(past) - MIN_LAG + 1  # lags that already have history
         stepped = self._prev is not None and abs(x - self._prev) > self._tolerance
         score = 0.0
@@ -57,10 +57,10 @@ class ReplayGuard:
             score = float(counted[best]) / self._limit
             if score >= 1:
                 self.lag = MIN_LAG + best
-        self._history.push(x)
+        self.history.push(x)
         self._prev = x
         return score
 
     @property
     def nbytes(self) -> int:
-        return self._history.nbytes + self._run.nbytes + self._changes.nbytes
+        return self.history.nbytes + self._run.nbytes + self._changes.nbytes
