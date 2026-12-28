@@ -1,2 +1,2 @@
-* text=auto eol=lf
-*.onnx binary
+# The run ledger is append-only: never let line-ending conversion rewrite its lines.
+results/test_runs.jsonl -text

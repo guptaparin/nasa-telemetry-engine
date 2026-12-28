@@ -126,3 +126,16 @@ def test_last_value_profile_seeds_from_last_value_errors(dev_channel):
     values = scaled(got, dev_channel.train)
     cut = max(int(len(values) * 0.8), 128)
     np.testing.assert_allclose(got.seed_errors, np.abs(np.diff(values))[cut - 1 :], atol=1e-7)
+
+
+def test_engine_with_the_forecaster_is_causal(dev_channel, profile, model_path):
+    stream = frames(dev_channel, 600)
+    changed = stream[:400] + [Frame(f.seq, -f.value - 1, f.cmd) for f in stream[400:]]
+    a, b = (
+        [engine.step(f) for f in variant]
+        for engine, variant in (
+            (Engine(profile, CONFIG, OrtPredictor(model_path)), stream),
+            (Engine(profile, CONFIG, OrtPredictor(model_path)), changed),
+        )
+    )
+    assert a[:400] == b[:400] and a[400:] != b[400:]
