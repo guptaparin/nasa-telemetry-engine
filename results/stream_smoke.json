@@ -1,0 +1,195 @@
+{
+ "note": "Untuned settings. Eligibility and speed only; no accuracy is measured.",
+ "environment": {
+  "cpu": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "numpy": "2.5.5"
+ },
+ "settings": {
+  "debounce": 3,
+  "l2": {
+   "ewma": 0.02,
+   "level_limit": 6.0,
+   "roll_limit": 8.0
+  },
+  "l3": {},
+  "layers": [
+   "l1",
+   "l2"
+  ],
+  "margins": {
+   "bounds": 1.5,
+   "command": 1.0,
+   "flatline": 1.5,
+   "replay": 1.25,
+   "slew": 1.5
+  }
+ },
+ "dev_channels": [
+  "A-1",
+  "A-2",
+  "A-7",
+  "D-14",
+  "D-16",
+  "D-3",
+  "D-4",
+  "D-5",
+  "D-6",
+  "D-8",
+  "E-1",
+  "E-11",
+  "E-13",
+  "E-8",
+  "F-1",
+  "F-2",
+  "F-5",
+  "F-8",
+  "G-6",
+  "M-3",
+  "M-6",
+  "P-2",
+  "T-4",
+  "T-8"
+ ],
+ "eligibility_dev": {
+  "channels": 24,
+  "eligible": {
+   "bounds": 24,
+   "flatline": 17,
+   "slew": 20,
+   "command": 10,
+   "replay": 15
+  },
+  "command": {
+   "channels_with_a_command_activated_5_times": 24,
+   "eligible_channels": [
+    "A-7",
+    "D-16",
+    "E-1",
+    "E-11",
+    "E-13",
+    "E-8",
+    "F-1",
+    "F-2",
+    "F-8",
+    "M-3"
+   ],
+   "responsive_commands_total": 52
+  },
+  "replay": {
+   "abstains_flat_train": [
+    "A-1",
+    "D-14",
+    "D-3",
+    "D-4",
+    "D-5",
+    "D-8",
+    "M-6"
+   ],
+   "abstains_natural_run_half_of_train": [
+    "D-16",
+    "G-6"
+   ]
+  }
+ },
+ "eligibility_all_81_train_only": {
+  "channels": 81,
+  "eligible": {
+   "bounds": 81,
+   "flatline": 57,
+   "slew": 65,
+   "command": 24,
+   "replay": 50
+  },
+  "command": {
+   "channels_with_a_command_activated_5_times": 77,
+   "eligible_channels": [
+    "A-7",
+    "D-1",
+    "D-15",
+    "D-16",
+    "E-1",
+    "E-10",
+    "E-11",
+    "E-12",
+    "E-13",
+    "E-2",
+    "E-4",
+    "E-5",
+    "E-7",
+    "E-8",
+    "E-9",
+    "F-1",
+    "F-2",
+    "F-7",
+    "F-8",
+    "M-3",
+    "M-4",
+    "P-1",
+    "P-11",
+    "S-1"
+   ],
+   "responsive_commands_total": 134
+  },
+  "replay": {
+   "abstains_flat_train": [
+    "A-1",
+    "A-5",
+    "B-1",
+    "C-2",
+    "D-12",
+    "D-13",
+    "D-14",
+    "D-2",
+    "D-3",
+    "D-4",
+    "D-5",
+    "D-7",
+    "D-8",
+    "D-9",
+    "E-6",
+    "G-2",
+    "G-4",
+    "M-6",
+    "P-10",
+    "P-14",
+    "P-4",
+    "R-1",
+    "S-2",
+    "T-5"
+   ],
+   "abstains_natural_run_half_of_train": [
+    "A-8",
+    "A-9",
+    "D-16",
+    "F-3",
+    "G-3",
+    "G-6",
+    "T-3"
+   ]
+  }
+ },
+ "throughput_dev_test_streams": {
+  "l1": {
+   "frames": 153082,
+   "seconds": 2.588,
+   "frames_per_second": 59155
+  },
+  "l2": {
+   "frames": 153082,
+   "seconds": 3.118,
+   "frames_per_second": 49101
+  },
+  "l1_l2": {
+   "frames": 153082,
+   "seconds": 5.743,
+   "frames_per_second": 26653
+  },
+  "static": {
+   "frames": 153082,
+   "seconds": 0.587,
+   "frames_per_second": 260862
+  }
+ }
+}
