@@ -79,26 +79,36 @@ def headline(r: dict) -> str:
 
 def ablation(r: dict) -> str:
     variants = r["test_eval"]["variants"]
-    rows = []
+    # two tables, so that no column (least of all the false alarms) is off screen on GitHub
+    found, cost = [], []
     for key, name in VARIANTS.items():
         a = variants[key]["all"]
         bounds = a["ci95"]
-        rows.append([
+        found.append([
             name,
             ci(a["event_recall"], bounds["event_recall"]),
             num(a["event_precision"]),
             ci(a["event_f1"], bounds["event_f1"]),
             ci(a["range_f1"], bounds["range_f1"]),
             ci(a["pr_auc"], bounds["pr_auc"]),
-            f"{a['delay_median']:.0f} / {a['delay_p90']:.0f}",
+        ])
+        cost.append([
+            name,
             num(a["fa_per_1000"]),
             num(a["duty"]),
+            f"{a['delay_median']:.0f} / {a['delay_p90']:.0f}",
         ])
     first = variants["static"]["all"]
     budget = r["test_eval"]["budget"]
     return "\n".join([
-        table(["Detector", "Event recall", "Precision", "Event F1", "Range F1", "PR-AUC",
-               "Delay median / p90 (frames)", "False alarms / 1k", "Alarm duty"], rows),
+        "What it finds:",
+        "",
+        table(["Detector", "Event recall", "Precision", "Event F1", "Range F1", "PR-AUC"], found),
+        "",
+        "What it costs:",
+        "",
+        table(["Detector", "False alarms / 1k", "Alarm duty",
+               "Delay median / p90 (frames)"], cost),
         "",
         f"Square brackets are 95% bootstrap intervals over channels. A random score would get a "
         f"PR-AUC of about {num(first['prevalence'])} (the prevalence). Delay counts detected "

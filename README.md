@@ -91,16 +91,31 @@ Point-adjusted F1 is not used to rank anything. Full definitions: [docs/design.m
 ### Detectors on held-out channels
 
 <!-- BEGIN GENERATED: ablation -->
-| Detector | Event recall | Precision | Event F1 | Range F1 | PR-AUC | Delay median / p90 (frames) | False alarms / 1k | Alarm duty |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Static limits | 0.419 [0.284, 0.551] | 0.674 | 0.517 [0.388, 0.655] | 0.267 [0.178, 0.353] | 0.244 [0.177, 0.319] | 42 / 357 | 0.048 | 0.041 |
-| L1 guards only | 0.595 [0.446, 0.729] | 0.204 | 0.303 [0.175, 0.549] | 0.214 [0.133, 0.308] | 0.296 [0.228, 0.373] | 44 / 217 | 0.554 | 0.059 |
-| L2 statistical only | 0.257 [0.164, 0.366] | 0.613 | 0.362 [0.242, 0.495] | 0.199 [0.114, 0.289] | 0.379 [0.300, 0.461] | 52 / 406 | 0.039 | 0.039 |
-| Last-value forecaster + threshold | 0.608 [0.474, 0.734] | 0.290 | 0.393 [0.289, 0.556] | 0.188 [0.112, 0.253] | 0.413 [0.341, 0.483] | 24 / 155 | 0.354 | 0.001 |
-| L3 TCN FP32 | 0.716 [0.582, 0.833] | 0.269 | 0.391 [0.275, 0.590] | 0.287 [0.210, 0.361] | 0.387 [0.312, 0.461] | 25 / 198 | 0.464 | 0.041 |
-| L3 TCN INT8 | 0.635 [0.500, 0.761] | 0.305 | 0.412 [0.266, 0.647] | 0.279 [0.196, 0.364] | 0.387 [0.312, 0.460] | 29 / 229 | 0.345 | 0.041 |
-| Hybrid FP32 (served) | 0.730 [0.621, 0.827] | 0.240 | 0.361 [0.216, 0.599] | 0.316 [0.196, 0.418] | 0.461 [0.380, 0.544] | 42 / 208 | 0.551 | 0.059 |
-| Hybrid INT8 | 0.757 [0.652, 0.854] | 0.239 | 0.364 [0.221, 0.582] | 0.310 [0.199, 0.412] | 0.462 [0.382, 0.545] | 38 / 218 | 0.574 | 0.058 |
+What it finds:
+
+| Detector | Event recall | Precision | Event F1 | Range F1 | PR-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Static limits | 0.419 [0.284, 0.551] | 0.674 | 0.517 [0.388, 0.655] | 0.267 [0.178, 0.353] | 0.244 [0.177, 0.319] |
+| L1 guards only | 0.595 [0.446, 0.729] | 0.204 | 0.303 [0.175, 0.549] | 0.214 [0.133, 0.308] | 0.296 [0.228, 0.373] |
+| L2 statistical only | 0.257 [0.164, 0.366] | 0.613 | 0.362 [0.242, 0.495] | 0.199 [0.114, 0.289] | 0.379 [0.300, 0.461] |
+| Last-value forecaster + threshold | 0.608 [0.474, 0.734] | 0.290 | 0.393 [0.289, 0.556] | 0.188 [0.112, 0.253] | 0.413 [0.341, 0.483] |
+| L3 TCN FP32 | 0.716 [0.582, 0.833] | 0.269 | 0.391 [0.275, 0.590] | 0.287 [0.210, 0.361] | 0.387 [0.312, 0.461] |
+| L3 TCN INT8 | 0.635 [0.500, 0.761] | 0.305 | 0.412 [0.266, 0.647] | 0.279 [0.196, 0.364] | 0.387 [0.312, 0.460] |
+| Hybrid FP32 (served) | 0.730 [0.621, 0.827] | 0.240 | 0.361 [0.216, 0.599] | 0.316 [0.196, 0.418] | 0.461 [0.380, 0.544] |
+| Hybrid INT8 | 0.757 [0.652, 0.854] | 0.239 | 0.364 [0.221, 0.582] | 0.310 [0.199, 0.412] | 0.462 [0.382, 0.545] |
+
+What it costs:
+
+| Detector | False alarms / 1k | Alarm duty | Delay median / p90 (frames) |
+| --- | --- | --- | --- |
+| Static limits | 0.048 | 0.041 | 42 / 357 |
+| L1 guards only | 0.554 | 0.059 | 44 / 217 |
+| L2 statistical only | 0.039 | 0.039 | 52 / 406 |
+| Last-value forecaster + threshold | 0.354 | 0.001 | 24 / 155 |
+| L3 TCN FP32 | 0.464 | 0.041 | 25 / 198 |
+| L3 TCN INT8 | 0.345 | 0.041 | 29 / 229 |
+| Hybrid FP32 (served) | 0.551 | 0.059 | 42 / 208 |
+| Hybrid INT8 | 0.574 | 0.058 | 38 / 218 |
 
 Square brackets are 95% bootstrap intervals over channels. A random score would get a PR-AUC of about 0.127 (the prevalence). Delay counts detected events only, so read it beside recall. Dev budget: at most 1 false alarm per 1,000 nominal frames and 7% alarm duty.
 <!-- END GENERATED: ablation -->
