@@ -11,9 +11,8 @@ import numpy as np
 
 from telemetry_engine.data.channels import ChannelData
 from telemetry_engine.data.scaling import Scaler
+from telemetry_engine.layers.predictor import CLIP, WINDOW
 
-WINDOW = 128
-CLIP = 10.0  # model inputs only; targets and residuals are not clipped
 VAL_FRACTION = 0.2  # the last part of each train stream, for early stopping
 
 Part = Literal["fit", "val"]
