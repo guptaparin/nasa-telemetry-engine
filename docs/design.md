@@ -168,9 +168,9 @@ Each is divided by its tuned limit; the L2 score is the larger.
 ### 5.5 Nonparametric dynamic threshold
 Inspired by Telemanom, but causal:
 1. Smooth the scaled residual with an EWMA.
-2. Over the last H smoothed errors, excluding the current frame, evaluate `ε = mean + z·std` for z from the tuned floor to 12. Pick the z that maximizes `(Δmean/mean + Δstd/std) / (n_anomalous + n_sequences²)`. If no error exceeds any candidate, use the floor z.
+2. Over the last H smoothed errors, excluding the current frame, evaluate `ε = mean + z·std` for z from the tuned floor to 12 in steps of 0.5 **(call)**. Pick the z that maximizes `(Δmean/mean + Δstd/std) / (n_anomalous + n_sequences²)`. If no error exceeds any candidate, use the floor z.
 3. Clamp ε to a tuned minimum, so near-zero variance on flat channels cannot raise alarms by itself.
-4. Recompute every 8 frames. Errors above ε enter the history clipped to ε, so an ongoing anomaly does not raise its own threshold.
+4. Recompute every 8 frames. Errors above ε are left out of the history, so an ongoing anomaly does not raise its own threshold. (Clipping them to ε, the earlier rule, did not achieve this: in simulation the limit grew more than 100-fold during a long anomaly.) The trade-off is in §11.
 
 The history is seeded from residuals on the last 20% of train. Telemanom's retrospective pruning step is replaced by a debounce, because pruning needs future data.
 
@@ -276,6 +276,7 @@ Every view has explicit loading, disconnected and missing-artifact states. It su
 6. Injected faults are simulations, not recorded attacks.
 7. The replay blind spots in 5.2.
 8. Latency is measured on a laptop, not flight or embedded hardware.
+9. A permanent shift in a channel's forecast-error level keeps the forecaster layer in alarm until the stream restarts, because errors above the limit never enter the threshold history (5.5). The alarm-duty cap limits this on dev only.
 
 ## 12. Risks
 
