@@ -13,7 +13,7 @@ If code and design disagree, stop and ask. Do not quietly change either.
 |---|---|
 | 1. Data foundation | done, 2026-12-28 |
 | 2. Streaming core, L1, L2 | done, 2026-12-28 |
-| 3. Forecaster and ONNX | not started |
+| 3. Forecaster and ONNX | done, 2026-12-28 |
 | 4. Threshold, tuning, test evaluation | not started |
 | 5. Fault suite and API | not started |
 | 6. Mission Control Console | not started |
@@ -53,13 +53,16 @@ At the end of each milestone: run its verification, commit, update the table abo
 
 ## Commands
 
-Confirmed: the download, `pytest` and `ruff` lines (M1) and the stream check (M2, run it alone). The other two are planned; confirm each when its milestone creates it. Tests need the downloaded data.
+Confirmed: the download, `pytest` and `ruff` lines (M1), the stream check (M2, run it alone), and training, export and the model benchmark (M3, run the benchmark alone). The `npm` and `start.ps1` lines are planned; confirm each when its milestone creates it. Tests need the downloaded data.
 
 ```powershell
 .venv\Scripts\python -m telemetry_engine.data.download
 .venv\Scripts\python -m pytest -n 4
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m telemetry_engine.eval.smoke
+.venv\Scripts\python -m telemetry_engine.train.fit
+.venv\Scripts\python -m telemetry_engine.train.export
+.venv\Scripts\python -m telemetry_engine.bench.latency --scope model
 npm --prefix web test
 .\start.ps1
 ```
@@ -77,3 +80,9 @@ Add short, dated entries at each checkpoint.
 - 2026-12-28 (M2): L1 + L2 processed 26,653 frames per second on the dev test streams, one process, untuned settings. This is not a p95 latency.
 - 2026-12-28 (M2): Choices the design left open: the command guard alarms at 2 x margin misses and holds 10 frames; replay also abstains on flat train; rolling z uses the previous 256 values and needs 64; the static baseline has no debounce.
 - 2026-12-28 (M2): The engine refuses `l3` layers until Task 4.3, which also adds the predictor's value and command rings.
+- 2026-12-28 (M3): Training window cap is 320, not 512: 512 projected 18.1 min for 40 epochs of both models. Actual training took 13.3 min. Source: `results/training.json`.
+- 2026-12-28 (M3): Both models ran all 40 epochs, with the best at epoch 38 (SMAP) and 39 (MSL, counting from 0), so neither had stopped improving.
+- 2026-12-28 (M3): Validation Huber, TCN vs last-value: SMAP 0.0710 vs 0.1161, MSL 0.2631 vs 0.2708. Per channel the TCN wins on only 25 of 54 and 7 of 27. The same validation windows chose the epoch.
+- 2026-12-28 (M3): INT8 is less accurate than FP32: validation Huber 0.0773 vs 0.0710 (SMAP) and 0.3278 vs 0.2631 (MSL, worse than last-value). Source: `results/onnx_export.json`. The large MSL gaps are in D-15, F-7, F-8 and M-2, which have large scaled values; fixed activation ranges are the likely cause.
+- 2026-12-28 (M3): INT8 is half the file size but not faster: about equal to FP32 at 1 thread and slower at 2 or more. Source: `results/edge_bench.json`.
+- 2026-12-28 (M3): Choices the design left open: predictors take scaled values and clip inputs themselves; targets are not clipped; the benchmark times input assembly plus inference; `--scope engine` is refused until Task 4.3.
