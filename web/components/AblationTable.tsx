@@ -42,11 +42,11 @@ export function AblationTable({ data }: { data: TestEval }) {
     <section className="section">
       <h2>ABLATION ON HELD-OUT CHANNELS</h2>
       <p className="dim">
-        {data.channels.length} channels, {first.events} labeled events. 95% intervals from{" "}
-        {data.intervals.resamples} {data.intervals.method} resamples. A random score would reach a
+        {data.channels.length} channels, {first.events} labeled events. 95% intervals:{" "}
+        {data.intervals.method}, {data.intervals.resamples} resamples. A random score would reach a
         PR-AUC of {fixed(first.prevalence)}. Delays are in frames, over detected events only, so read
-        them beside recall. Budget tuned on dev: at most {data.budget.fa_per_1000} false-alarm events
-        per 1,000 frames and duty {fixed(data.budget.duty)}.
+        them beside recall. Budget tuned on dev: false-alarm events per
+        1,000 frames at most {data.budget.fa_per_1000}, alarm duty at most {fixed(data.budget.duty)}.
       </p>
       <div className="scroll">
         <table>
@@ -56,8 +56,6 @@ export function AblationTable({ data }: { data: TestEval }) {
               {COLUMNS.map((c) => (
                 <th key={c.key}>{c.head}</th>
               ))}
-              <th>Budget on test</th>
-              <th>Channels in alarm over half the time</th>
             </tr>
           </thead>
           <tbody>
@@ -72,13 +70,30 @@ export function AblationTable({ data }: { data: TestEval }) {
                     digits={c.digits}
                   />
                 ))}
-                <td>{held(v)}</td>
-                <td>
-                  {v.always_on_channels.join(", ") || "none"}
-                  {v.events_in_always_on_channels > 0 && (
-                    <small>{v.events_in_always_on_channels} events there</small>
-                  )}
-                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Whether the dev budget held on test</h3>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>Budget on test</th>
+              <th>Channels in alarm over half the time</th>
+              <th>Events on those channels</th>
+            </tr>
+          </thead>
+          <tbody>
+            {variants.map(([key, v]) => (
+              <tr key={key} className={rowClass(key)}>
+                {name(key)}
+                <td className={held(v) === "held" ? undefined : "caution"}>{held(v)}</td>
+                <td>{v.always_on_channels.join(", ") || "none"}</td>
+                <td>{v.events_in_always_on_channels}</td>
               </tr>
             ))}
           </tbody>

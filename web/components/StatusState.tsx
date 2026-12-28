@@ -17,7 +17,7 @@ export function StatusState(props: Props) {
     return (
       <div className="state state-alarm" role="alert">
         <strong>API offline</strong>
-        <p>Start it from the project folder, and this view reconnects by itself:</p>
+        <p>Start it in the project folder with its virtual environment; this view reconnects by itself.</p>
         <code>{START_API}</code>
       </div>
     );

@@ -21,7 +21,13 @@ describe("AblationTable", () => {
     for (const text of ["1.5", "0.090", "0.612", "0.613", "0.614", "0.615", "Z-9", "+0.123"]) {
       expect(container.textContent).toContain(text);
     }
-    expect(hybrid().getByText("over: duty")).toBeTruthy();
+    const budget = within(screen.getAllByRole("row", { name: /Hybrid FP32/ })[1]);
+    expect(budget.getByText("over: duty")).toBeTruthy();
+  });
+
+  it("keeps the budget check out of the wide metric table", () => {
+    render(<AblationTable data={testEval()} />);
+    expect(hybrid().queryByText("over: duty")).toBeNull();
   });
 
   it("keeps point-adjusted F1 to the footnote", () => {

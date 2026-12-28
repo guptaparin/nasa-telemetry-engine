@@ -483,7 +483,7 @@ table {
 th,
 td {
   text-align: right;
-  padding: 5px 12px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--rule);
   white-space: nowrap;
   vertical-align: top;
@@ -496,6 +496,8 @@ td:first-child {
 }
 
 thead th {
+  white-space: normal;
+  vertical-align: bottom;
   color: var(--dim);
   font-weight: 400;
 }
@@ -515,9 +517,13 @@ tr.served th::after {
   color: var(--dim);
 }
 
+.hashes th,
+.hashes td {
+  text-align: left;
+}
+
 .hashes td {
   font-size: 12px;
-  text-align: left;
 }
 
 .sweeps {
@@ -541,7 +547,7 @@ tr.served th::after {
     border-left: 0;
     border-top: 1px solid var(--rule);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
 
   .split > * + * {
@@ -591,5 +597,5 @@ figure.chart figcaption {
 }
 
 .sweeps figure {
-  max-width: 480px;
+  max-width: 420px;
 }
